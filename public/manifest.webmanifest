@@ -1,0 +1,16 @@
+{
+  "name": "Hukukun Temel Kavramları",
+  "short_name": "Hukuk",
+  "description": "HUK101U — kısa notlar, flash kartlar, deneme sınavı",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f2ec",
+  "theme_color": "#1c2f6e",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
