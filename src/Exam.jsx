@@ -14,7 +14,7 @@ export function ExamSetup({ onStart }) {
   return (
     <div className="page">
       <h1 className="serif h1">Deneme Sınavı</h1>
-      <p className="muted">AÖF formatında, 5 şıklı. Cevaplar sınav bitince gösterilir — gerçek sınav gibi.</p>
+      <p className="muted">AÖF formatında, 5 şıklı, 4 yanlış 1 doğruyu götürür. Emin olmadığın soruyu boş bırakmak daha iyi olabilir. Cevaplar sınav bitince gösterilir.</p>
 
       <div className="card">
         <div className="label">Üniteler</div>
@@ -47,7 +47,7 @@ export function ExamSetup({ onStart }) {
             {last.map((e) => (
               <div key={e.ts} className="row">
                 <div>
-                  <div className="row-t">{Math.round((e.c / e.n) * 100)} puan</div>
+                  <div className="row-t">{e.score ?? Math.round((e.c / e.n) * 100)} puan</div>
                   <div className="row-s">{e.c}/{e.n} doğru · {e.units.map((u) => (u === 5 ? 'B' : u)).join(', ')}. üniteler</div>
                 </div>
                 <div className="row-s">{new Date(e.ts).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
@@ -81,14 +81,18 @@ export function ExamRun({ cfg, onClose, onFinish }) {
 
   function finish() {
     let c = 0;
+    let w = 0;
     qs.forEach((q, k) => {
       const a = ans[k];
       const ok = a !== undefined && a !== null && q.opts[a].ok;
       if (ok) c++;
+      else if (a !== undefined && a !== null) w++;
       if (a !== undefined && a !== null) grade(q.id, ok ? 2 : 0);
       else grade(q.id, 0);
     });
-    const rec = { ts: Date.now(), n: qs.length, c, units: cfg.units, sec: Math.round((Date.now() - start) / 1000) };
+    const net = c - w / 4;
+    const score = Math.max(0, Math.round((net / qs.length) * 1000) / 10);
+    const rec = { ts: Date.now(), n: qs.length, c, w, net, score, units: cfg.units, sec: Math.round((Date.now() - start) / 1000) };
     saveExam(rec);
     onFinish({ qs, ans, rec });
   }
@@ -141,7 +145,9 @@ export function ExamResult({ data, onClose, onDrillWrong }) {
   const { qs, ans, rec } = data;
   const [term, setTerm] = useState(null);
   const [filter, setFilter] = useState('wrong');
-  const score = Math.round((rec.c / rec.n) * 100);
+  const w = rec.w ?? 0;
+  const blank = rec.n - rec.c - w;
+  const score = rec.score ?? Math.round((rec.c / rec.n) * 100);
   const byUnit = {};
   const weak = {};
   qs.forEach((q, k) => {
@@ -165,7 +171,8 @@ export function ExamResult({ data, onClose, onDrillWrong }) {
       <main className="run-body scroll">
         <div className="score-hero">
           <div className="score serif">{score}</div>
-          <div className="muted">{rec.c} doğru · {rec.n - rec.c} yanlış/boş · {Math.floor(rec.sec / 60)} dk {rec.sec % 60} sn</div>
+          <div className="muted">{rec.c} doğru · {w} yanlış · {blank} boş · net {(rec.net ?? rec.c).toLocaleString('tr-TR')}</div>
+          <div className="muted small">AÖF kuralı: 4 yanlış 1 doğruyu götürür · {Math.floor(rec.sec / 60)} dk {rec.sec % 60} sn</div>
           <div className="score-msg">{score >= 85 ? 'Sınava hazırsın. Çok iyi!' : score >= 60 ? 'İyi gidiyor, zayıf konuları kapat.' : 'Zayıf konulara odaklan, yarın tekrar dene.'}</div>
         </div>
 
